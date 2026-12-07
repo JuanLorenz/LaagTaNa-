@@ -1,7 +1,216 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@using LaagTaNa.Data
 
-<PageTitle>Home</PageTitle>
+<PageTitle>LaagTaNa</PageTitle>
 
-<h1>Hello, world!</h1>
+<!-- PERSISTENT BACKGROUND ANIMATIONS (CLOUDS + MOVING TREES) -->
+<div class="bg-scene">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <div class="cloud cloud-4"></div>
+    <div class="cloud cloud-5"></div>
+    <div class="cloud cloud-6"></div>
+    <div class="cloud cloud-7"></div>
+    <div class="cloud cloud-8"></div>
 
-Welcome to your new app.
+
+    <div class="trees-track">
+        <div class="trees-group">
+            <div class="tree"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree tree-sm"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree tree-sm"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree tree-sm"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+        </div>
+        <div class="trees-group">
+            <div class="tree"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree tree-sm"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree tree-sm"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+            <div class="tree tree-sm"><div class="tree-canopy"></div><div class="tree-trunk"></div></div>
+        </div>
+    </div>
+
+    <div class="ground-strip"></div>
+</div>
+
+<!-- PAGE 1 -->
+@if (currentPage == 1)
+{
+    <div class="content-wrapper @(isFadingOutPage1 ? "fade-out" : "fade-in")">
+        <div class="logo-container">
+            <img src="images/laagtana-logo.png" alt="LAAG TA NA" class="logo-img" />
+        </div>
+
+        <div class="dropdown-wrapper">
+            <select class="adventure-select" @bind="selectedMode">
+                <option value="" disabled selected>How adventurous are you feeling?</option>
+                <option value="Urban">Urban</option>
+                <option value="Rural">Rural</option>
+                <option value="Anywhere">Anywhere</option>
+            </select>
+            <span class="dropdown-arrow">▼</span>
+        </div>
+
+        <button class="yellow-btn" @onclick="OnLetsGoClicked">
+            Let's GO!!
+        </button>
+    </div>
+}
+else 
+{
+    <div class="content-wrapper @(isFadingOutPage2 ? "fade-out" : "fade-in")">
+
+        <div class="flowchart-container">
+            @for (int i = 0; i < chosenPlaces.Count; i++)
+            {
+                var place = chosenPlaces[i];
+                int boxStep = (i * 2) + 1;   // 1, 3, 5, 7
+                int arrowStep = (i * 2) + 2; // 2, 4, 6
+
+                <div class="flow-box @(visibleStep >= boxStep ? "visible" : "")">
+                    <div>
+                        <span class="flow-step-badge">Stop @(i + 1)</span>
+                        <h3 class="flow-title">@place.Name</h3>
+                        <p class="flow-desc">@place.Description</p>
+                    </div>
+                    <a class="flow-map-link" href="@place.MapsUrl" target="_blank" rel="noopener noreferrer">
+                        Open in Maps 📍
+                    </a>
+                </div>
+
+                @if (i < chosenPlaces.Count - 1)
+                {
+                    <div class="flow-arrow @(visibleStep >= arrowStep ? "visible" : "")">
+                        →
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="return-btn-wrapper">
+            <button class="yellow-btn return-btn @(showReturnButton ? "visible" : "")"
+                    @onclick="OnLaagNasadClicked">
+                Laag Nasad?
+            </button>
+        </div>
+    </div>
+}
+
+<!-- WARNING MODAL WHEN NO OPTION SELECTED -->
+@if (showWarningModal)
+{
+    <div class="modal-backdrop" @onclick="CloseModal">
+        <div class="modal-box" @onclick:stopPropagation="true">
+            <h2 class="modal-title">Hold on, Laagan!</h2>
+            <p class="modal-text">Please select Urban, Rural, or Anywhere first before we go!</p>
+            <button class="yellow-btn modal-ok-btn" @onclick="CloseModal">Okay!</button>
+        </div>
+    </div>
+}
+
+@code {
+    private int currentPage = 1;
+    private string selectedMode = "";
+    private bool showWarningModal = false;
+
+    private bool isFadingOutPage1 = false;
+    private bool isFadingOutPage2 = false;
+    private bool isTransitioning = false;
+
+    private bool pickedIsRural = false;
+    private int visibleStep = 0;
+    private bool showReturnButton = false;
+
+    private List<(string Name, string MapsUrl, string Description)> chosenPlaces = new();
+
+    private void CloseModal()
+    {
+        showWarningModal = false;
+    }
+
+    private async Task OnLetsGoClicked()
+    {
+        if (isTransitioning) return;
+
+        if (string.IsNullOrWhiteSpace(selectedMode))
+        {
+            showWarningModal = true;
+            return;
+        }
+
+        isTransitioning = true;
+
+        // 1. Fade out Page 1 (clouds and trees persist)
+        isFadingOutPage1 = true;
+        StateHasChanged();
+        await Task.Delay(500);
+
+        // 2. Determine Urban vs Rural
+        if (selectedMode == "Urban")
+        {
+            pickedIsRural = false;
+        }
+        else if (selectedMode == "Rural")
+        {
+            pickedIsRural = true;
+        }
+        else // "Anywhere"
+        {
+            pickedIsRural = Random.Shared.Next(2) == 0;
+        }
+
+        var sourceList = pickedIsRural ? CebuLocations.Rural : CebuLocations.Urban;
+
+        // 3. Pick 4 unique random locations
+        chosenPlaces = sourceList
+            .OrderBy(_ => Random.Shared.Next())
+            .Take(4)
+            .ToList();
+
+        // 4. Switch to Page 2
+        visibleStep = 0;
+        showReturnButton = false;
+        isFadingOutPage1 = false;
+        currentPage = 2;
+        StateHasChanged();
+
+        // 5. Reveal Flowchart [] -> [] -> [] -> [] sequentially from the left
+        await Task.Delay(250);
+        for (int step = 1; step <= 7; step++)
+        {
+            visibleStep = step;
+            StateHasChanged();
+            await Task.Delay(step % 2 == 1 ? 380 : 220);
+        }
+
+        // 6. Reveal "Laag Nasad?" button after flowchart finishes loading
+        await Task.Delay(200);
+        showReturnButton = true;
+        isTransitioning = false;
+        StateHasChanged();
+    }
+
+    private async Task OnLaagNasadClicked()
+    {
+        if (isTransitioning) return;
+        isTransitioning = true;
+
+        // Fade out Page 2 and return to Page 1
+        isFadingOutPage2 = true;
+        StateHasChanged();
+        await Task.Delay(500);
+
+        currentPage = 1;
+        selectedMode = "";
+        visibleStep = 0;
+        showReturnButton = false;
+        isFadingOutPage2 = false;
+        isTransitioning = false;
+        StateHasChanged();
+    }
+}
