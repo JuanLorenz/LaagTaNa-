@@ -9,4 +9,4 @@ COPY --from=build /app/publish .
 EXPOSE 8080
 
 # Replace LaagTaNa_.dll below with your exact .csproj name if different (e.g., LaagTaNa.dll)
-CMD ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-8080} dotnet LaagTaNa_.dll"]
+CMD ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-8080} dotnet LaagTaNa-.dll"]
